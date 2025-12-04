@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Simulador - Módulo de Young</title>
+    <style>
+        /* --- Mantengo tu CSS / estilo visual --- */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+            color: #1a202c;
+        }
+
+        .bg-particles { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+        .particle { position: absolute; width: 4px; height: 4px; background: rgba(255,255,255,0.1); border-radius: 50%; animation: float 20s infinite linear; }
+        @keyframes float { 0% { transform: translateY(100vh) rotate(0deg); opacity: 0; } 10% { opacity: 1; } 90% { opacity: 1; } 100% { transform: translateY(-100vh) rotate(360deg); opacity: 0; } }
+
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            padding: 2.5rem 1.5rem;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            z-index: 1;
+        }
+        header h1 { font-size: 2rem; font-weight: 800; margin-bottom: 0.25rem; text-shadow: 0 2px 4px rgba(0,0,0,0.3); }
+        header p { font-size: 1rem; opacity: 0.95; font-weight: 300; }
+
+        main {
+            max-width: 1000px;
+            margin: -1.5rem auto 2rem;
+            padding: 2rem;
+            background: rgba(255,255,255,0.95);
+            backdrop-filter: blur(12px);
+            border-radius: 16px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.08);
+            position: relative;
+            z-index: 1;
+        }
+
+        .section { margin-bottom: 1.75rem; }
+        .subtitle { font-size: 1.2rem; font-weight: 700; margin-bottom: 1rem; color: #2d3748; position: relative; padding-left: 1rem; }
+        .subtitle::before { content: ''; position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 4px; height: 100%; background: linear-gradient(135deg,#667eea,#764ba2); border-radius: 2px; }
+
+        .field-group { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px,1fr)); gap: 1rem; }
+        .field { display:flex; flex-direction: column; gap: 0.4rem; }
+        label { font-weight: 600; color: #4a5568; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.4px; }
+        input, select { padding: 0.6rem 0.9rem; border: 2px solid #e2e8f0; border-radius: 10px; font-size: 1rem; background: #fff; }
+        input:focus, select:focus { outline: none; border-color: #667eea; box-shadow: 0 0 0 3px rgba(102,126,234,0.08); transform: translateY(-1px); }
+
+        .calc-button {
+            background: linear-gradient(135deg,#667eea 0%,#764ba2 100%);
+            color: #fff; border: none; padding: 0.9rem 1.25rem; font-size: 1.02rem; font-weight: 700; border-radius: 10px; cursor: pointer;
+            box-shadow: 0 10px 20px rgba(102,126,234,0.25); margin-top: 0.5rem;
+        }
+
+        .results {
+            margin-top: 1rem; background: linear-gradient(135deg,#f7fafc 0%,#edf2f7 100%); padding: 1rem; border-radius: 12px; border: 1px solid #e2e8f0;
+        }
+
+        #outputText { font-family: 'Courier New', monospace; font-size: 0.98rem; line-height: 1.5; color: #2d3748; background: #fff; padding: 1rem; border-radius: 8px; border: 1px solid #e2e8f0; white-space: pre-wrap; box-shadow: inset 0 2px 4px rgba(0,0,0,0.03); }
+
+        .info-box { background: linear-gradient(135deg,#ebf8ff 0%,#bee3f8 100%); border: 1px solid #90cdf4; border-radius: 10px; padding: 0.8rem; color: #2c5282; font-size: 0.9rem; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 0.6rem; font-size: 0.92rem; }
+        th, td { padding: 0.5rem 0.6rem; text-align: left; border-bottom: 1px solid #e6edf6; }
+        th { color: #2d3748; font-weight: 700; font-size: 0.9rem; }
+
+        .small { font-size: 0.86rem; color: #4a5568; }
+
+        footer { margin-top: 1.75rem; text-align: center; color: #fff; }
+
+        @media (max-width:768px) {
+            main { margin: -1rem 1rem 1rem; padding: 1.2rem; }
+            header h1 { font-size: 1.5rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-particles"></div>
+
+    <header>
+        <h1>🔬 Simulador del Módulo de Young</h1>
+        <p>Calcula esfuerzo, deformación y módulo de Young — herramienta educativa</p>
+    </header>
+
+    <main>
+        <!-- Sección: selección rápida / info -->
+        <div class="section">
+            <h2 class="subtitle">📘 ¿Qué calcula este simulador?</h2>
+            <div class="info-box">
+                Este simulador calcula <strong>esfuerzo (σ)</strong>, <strong>deformación unitaria (ε)</strong> y el <strong>Módulo de Young (E)</strong>.
+                Fórmulas usadas:
+                <div class="small">σ = F / A &nbsp; • &nbsp; ε = ΔL / L₀ &nbsp; • &nbsp; E = σ / ε</div>
+            </div>
+        </div>
+
+        <!-- Entradas -->
+        <div class="section">
+            <h2 class="subtitle">🔧 Entradas del experimento</h2>
+            <div class="field-group">
+                <div class="field">
+                    <label for="force">Fuerza (F) — Newtons (N)</label>
+                    <input id="force" type="number" step="any" placeholder="Ej: 1000">
+                </div>
+
+                <div class="field">
+                    <label for="area">Área (A) — metros cuadrados (m²)</label>
+                    <input id="area" type="number" step="any" placeholder="Ej: 0.000314 (diámetro 20 mm)">
+                </div>
+
+                <div class="field">
+                    <label for="L0">Longitud inicial (L₀) — metros (m)</label>
+                    <input id="L0" type="number" step="any" placeholder="Ej: 1">
+                </div>
+
+                <div class="field">
+                    <label for="dL">Elongación / ΔL — metros (m)</label>
+                    <input id="dL" type="number" step="any" placeholder="Ej: 0.001">
+                </div>
+
+                <div class="field">
+                    <label for="material">Material (valores típicos de E)</label>
+                    <select id="material">
+                        <option value="">— Seleccionar (o dejar vacío) —</option>
+                        <option value="210e9">Acero (E ≈ 210 GPa)</option>
+                        <option value="70e9">Aluminio (E ≈ 70 GPa)</option>
+                        <option value="110e9">Titanio (E ≈ 110 GPa)</option>
+                        <option value="3.5e9">Polietileno (E ≈ 3.5 GPa)</option>
+                        <option value="2.5e9">PVC (E ≈ 2.5 GPa)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div style="margin-top:0.8rem; display:flex; gap:0.5rem; flex-wrap:wrap;">
+                <button id="calcBtn" class="calc-button">🚀 Calcular Módulo de Young</button>
+                <button id="resetBtn" class="calc-button" style="background:#94a3b8;">♻️ Limpiar</button>
+            </div>
+        </div>
+
+        <!-- Resultados -->
+        <div class="section">
+            <h2 class="subtitle">📋 Resultados</h2>
+            <div id="results" class="results" aria-live="polite" style="display:none;">
+                <div id="outputText"></div>
+
+                <div id="compare" style="margin-top:0.8rem; display:none;">
+                    <h4 class="small">Comparación con valor típico del material seleccionado:</h4>
+                    <div id="compareBox" class="small"></div>
+                </div>
+
+                <div style="margin-top:0.8rem;">
+                    <h4 class="small">Tabla: Valores típicos del Módulo de Young</h4>
+                    <table>
+                        <thead>
+                            <tr><th>Material</th><th>E (GPa)</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>Acero</td><td>210</td></tr>
+                            <tr><td>Aluminio</td><td>70</td></tr>
+                            <tr><td>Titanio</td><td>110</td></tr>
+                            <tr><td>Polietileno</td><td>3.5</td></tr>
+                            <tr><td>PVC</td><td>2.5</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Notas / advertencias -->
+        <div class="section">
+            <h2 class="subtitle">⚠️ Notas</h2>
+            <div class="small">
+                • Asegúrate de usar <strong>unidades consistentes</strong> (N, m, m²).<br>
+                • Si ε = 0 (sin deformación) no se puede calcular E (división por cero).<br>
+                • Valores típicos en la tabla son aproximados; el módulo real depende de tratamiento y aleación.
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <div class="small">Proyecto académico — Módulo de Young · Ingeniería</div>
+    </footer>
+
+    <script>
+        // Partículas (igual que antes)
+        (function createParticles(){
+            const container = document.querySelector('.bg-particles');
+            if(!container) return;
+            const particleCount = 40;
+            for(let i=0;i<particleCount;i++){
+                const p = document.createElement('div');
+                p.className = 'particle';
+                p.style.left = Math.random()*100 + '%';
+                p.style.top = Math.random()*100 + '%';
+                p.style.animationDelay = (Math.random()*20) + 's';
+                p.style.animationDuration = (Math.random()*10 + 12) + 's';
+                container.appendChild(p);
+            }
+        })();
+
+        // Elementos
+        const forceEl = document.getElementById('force');
+        const areaEl  = document.getElementById('area');
+        const L0El    = document.getElementById('L0');
+        const dLEl    = document.getElementById('dL');
+        const materialEl = document.getElementById('material');
+        const calcBtn = document.getElementById('calcBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const resultsBox = document.getElementById('results');
+        const outputText = document.getElementById('outputText');
+        const compare = document.getElementById('compare');
+        const compareBox = document.getElementById('compareBox');
+
+        function formatSI(value){
+            // simple smart format: uses exponential for very large/small, otherwise fixed
+            if (!isFinite(value)) return '—';
+            const abs = Math.abs(value);
+            if (abs === 0) return '0';
+            if (abs >= 1e9) return (value/1e9).toFixed(4) + ' G';
+            if (abs >= 1e6) return (value/1e6).toFixed(4) + ' M';
+            if (abs >= 1e3) return (value/1e3).toFixed(4) + ' k';
+            if (abs < 1e-3) return value.toExponential(4);
+            return value.toFixed(6).replace(/\.?0+$/,'');
+        }
+
+        calcBtn.addEventListener('click', () => {
+            // Leer valores
+            const F  = parseFloat(forceEl.value);
+            const A  = parseFloat(areaEl.value);
+            const L0 = parseFloat(L0El.value);
+            const dL = parseFloat(dLEl.value);
+            const matE = materialEl.value ? parseFloat(materialEl.value) : null;
+
+            // Validaciones básicas
+            let errors = [];
+            if (isNaN(F) || F === 0) errors.push('Ingrese una fuerza F (N) distinta de 0.');
+            if (isNaN(A) || A <= 0) errors.push('Ingrese un área A (m²) mayor que 0.');
+            if (isNaN(L0) || L0 <= 0) errors.push('Ingrese una longitud inicial L₀ (m) mayor que 0.');
+            if (isNaN(dL)) errors.push('Ingrese la elongación ΔL (m). Si es 0, indique 0.');
+
+            if (errors.length){
+                outputText.textContent = '❌ Error:\n- ' + errors.join('\n- ');
+                resultsBox.style.display = 'block';
+                compare.style.display = 'none';
+                return;
+            }
+
+            // Cálculos
+            const sigma = F / A;           // Pa (N/m^2)
+            const epsilon = dL / L0;       // adimensional
+            let E = null;
+            let note = '';
+            if (epsilon === 0){
+                E = null;
+                note = '⚠️ Deformación ε = 0, no es posible calcular E (división por cero).';
+            } else {
+                E = sigma / epsilon; // Pa
+            }
+
+            // Resultado formateado
+            let out = '';
+            out += `📌 Entradas:\n`;
+            out += `   F = ${formatSI(F)} N\n`;
+            out += `   A = ${formatSI(A)} m²\n`;
+            out += `   L₀ = ${formatSI(L0)} m\n`;
+            out += `   ΔL = ${formatSI(dL)} m\n\n`;
+
+            out += `🔬 Cálculos:\n`;
+            out += `   Esfuerzo σ = F / A = ${sigma.toExponential(4)} Pa (${formatSI(sigma)} Pa)\n`;
+            out += `   Deformación ε = ΔL / L₀ = ${epsilon.toExponential(4)} (adimensional)\n`;
+            if (E !== null) {
+                out += `   Módulo de Young E = σ / ε = ${E.toExponential(4)} Pa (${(E/1e9).toFixed(4)} GPa)\n`;
+            } else {
+                out += `   Módulo de Young E = —  (${note})\n`;
+            }
+
+            // Comprobación de límites (simple)
+            if (E !== null) {
+                if (E > 1e11) out += `\n🔎 Observación: E calculado es muy alto (>100 GPa). Verifique unidades o posibles errores.\n`;
+                if (E < 1e8) out += `\n🔎 Observación: E calculado es bajo (<0.1 GPa). Verifique unidades o que no sea un polímero.\n`;
+            }
+
+            outputText.textContent = out;
+            resultsBox.style.display = 'block';
+
+            // Comparación con material seleccionado
+            if (matE){
+                const matEVal = matE; // ya en Pa
+                if (E !== null && isFinite(E)){
+                    const ratio = (E - matEVal) / matEVal * 100; // % diferencia
+                    compareBox.innerHTML = `Valor típico seleccionado: <strong>${(matEVal/1e9).toFixed(3)} GPa</strong>.<br>
+                    Tu E calculado: <strong>${(E/1e9).toFixed(4)} GPa</strong>.<br>
+                    Diferencia: <strong>${ratio.toFixed(2)} %</strong> (${ ratio >= 0 ? 'mayor' : 'menor'} que el valor típico).`;
+                    compare.style.display = 'block';
+                } else {
+                    compareBox.innerHTML = `Valor típico seleccionado: <strong>${(matEVal/1e9).toFixed(3)} GPa</strong>.<br> No fue posible calcular E para comparar.`;
+                    compare.style.display = 'block';
+                }
+            } else {
+                compare.style.display = 'none';
+            }
+
+            // Scroll a resultados
+            resultsBox.scrollIntoView({behavior:'smooth', block:'center'});
+        });
+
+        resetBtn.addEventListener('click', () => {
+            forceEl.value = ''; areaEl.value = ''; L0El.value = ''; dLEl.value = ''; materialEl.value = '';
+            resultsBox.style.display = 'none'; compare.style.display = 'none'; outputText.textContent = '';
+        });
+
+        // Atajo: llenar ejemplo (opcional)
+        // Puedes descomentarlo para pruebas rápidas:
+        /*
+        forceEl.value = 10000; // N
+        areaEl.value = 0.000314; // m2 (diám. 20mm)
+        L0El.value = 1; // m
+        dLEl.value = 0.0005; // m
+        */
+    </script>
+</body>
+</html>

@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Simulador MAS — Movimiento Armónico Simple</title>
+
+<!-- Estilos (coinciden con el diseño del módulo de Young, con paleta Ocean Deep) -->
+<style>
+    :root{
+        --grad-start: #1E3A8A;
+        --grad-end:  #3B82F6;
+        --card-bg: rgba(247,250,255,0.95);
+        --muted: #4a5568;
+        --accent: #2563eb;
+        --accent-2: #60a5fa;
+        --dark-text: #0f172a;
+        --soft: #edf6ff;
+        --button-shadow: 0 10px 25px rgba(59,130,246,0.18);
+    }
+
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{
+        font-family: 'Inter', system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+        background: linear-gradient(135deg,var(--grad-start) 0%, var(--grad-end) 100%);
+        min-height:100vh;
+        color:var(--dark-text);
+        -webkit-font-smoothing:antialiased;
+        -moz-osx-font-smoothing:grayscale;
+        padding: 28px 16px;
+    }
+
+    header{
+        text-align:center;
+        color:white;
+        margin-bottom: 12px;
+    }
+    header h1{
+        font-size: 2.1rem;
+        margin-bottom: 6px;
+        text-shadow: 0 4px 14px rgba(0,0,0,0.15);
+    }
+    header p{
+        color: rgba(255,255,255,0.9);
+        font-weight:300;
+    }
+
+    main{
+        max-width: 1100px;
+        margin: 18px auto;
+        background: var(--card-bg);
+        border-radius: 16px;
+        padding: 22px;
+        box-shadow: 0 20px 40px rgba(2,6,23,0.18);
+    }
+
+    .section { margin-bottom: 20px; }
+    .subtitle{
+        font-size:1.05rem;
+        font-weight:700;
+        color:var(--dark-text);
+        padding-left: 12px;
+        position:relative;
+        margin-bottom: 12px;
+    }
+    .subtitle::before{
+        content:'';
+        position:absolute;
+        left:0; top:0; bottom:0;
+        width:6px;border-radius:3px;
+        background: linear-gradient(180deg,var(--grad-start),var(--grad-end));
+    }
+
+    .info-box{
+        background: linear-gradient(180deg,#f0f9ff, #e6f2ff);
+        border: 1px solid rgba(96,165,250,0.25);
+        padding: 14px;
+        border-radius: 10px;
+        color: var(--muted);
+        font-size: 0.95rem;
+    }
+
+    .grid{
+        display:grid;
+        grid-template-columns: repeat(12,1fr);
+        gap: 12px;
+        align-items:start;
+    }
+
+    .col-4{grid-column: span 4;}
+    .col-3{grid-column: span 3;}
+    .col-6{grid-column: span 6;}
+    .col-8{grid-column: span 8;}
+    .col-12{grid-column: span 12;}
+
+    label{
+        display:block;
+        font-size:0.78rem;
+        color:var(--muted);
+        font-weight:700;
+        margin-bottom:6px;
+        text-transform:uppercase;
+        letter-spacing:0.6px;
+    }
+
+    input[type="number"], select {
+        width:100%;
+        padding: 10px 12px;
+        border-radius:10px;
+        border:1px solid #e6eefc;
+        background: white;
+        font-size:0.95rem;
+        color:var(--dark-text);
+    }
+
+    .controls-row{display:flex; gap: 12px; align-items:center; flex-wrap:wrap; margin-top:12px;}
+
+    .btn {
+        background: linear-gradient(90deg,var(--grad-start),var(--grad-end));
+        color:white;
+        border:none;
+        padding: 10px 16px;
+        border-radius: 10px;
+        font-weight:700;
+        cursor:pointer;
+        box-shadow: var(--button-shadow);
+        transition: transform .12s ease, box-shadow .12s ease;
+    }
+    .btn.secondary{
+        background: #9fbffb;
+        color: var(--dark-text);
+        box-shadow: 0 6px 14px rgba(59,130,246,0.08);
+    }
+    .btn.ghost{
+        background: transparent;
+        border:1px solid #e6eefc;
+        color: var(--dark-text);
+    }
+    .btn:active{ transform: translateY(1px) }
+
+    /* cuadro de formulas */
+    .formulas {
+        background: linear-gradient(180deg,#ffffff,#f7fbff);
+        border: 1px solid rgba(14,165,233,0.08);
+        padding: 14px;
+        border-radius: 10px;
+        color: var(--dark-text);
+        font-family: 'Courier New', monospace;
+        font-size: 0.95rem;
+    }
+    .formulas h4{ margin-bottom:8px; color:var(--grad-start); font-size:0.98rem}
+    .formula-line{ margin:6px 0; display:flex; gap:10px; align-items:center; }
+    .formula-symbol{ width:140px; color:var(--muted); font-weight:700; }
+
+    /* resultados */
+    .results {
+        background: linear-gradient(180deg,#fbfdff,#f3f8ff);
+        border-radius: 10px;
+        border: 1px solid rgba(14,165,233,0.08);
+        padding: 14px;
+        font-family: 'Courier New', monospace;
+        color: var(--dark-text);
+        white-space: pre-wrap;
+    }
+
+    /* canvas sim */
+    .sim-wrap{display:flex; gap:18px; align-items:flex-start; flex-wrap:wrap}
+    .canvas-box{flex:1 1 360px; background: linear-gradient(180deg,#fff,#f7fbff); border-radius:12px; padding:12px; border:1px solid rgba(14,165,233,0.06)}
+    canvas{ width:100%; height:200px; display:block; border-radius:8px; background: linear-gradient(180deg,#eef6ff,#f8fbff); }
+
+    /* responsive */
+    @media (max-width: 900px){
+        .grid{grid-template-columns: repeat(6,1fr);}
+        .col-4{grid-column: span 6;}
+        .col-3{grid-column: span 3;}
+        .col-6{grid-column: span 6;}
+        .col-8{grid-column: span 6;}
+    }
+    @media (max-width: 520px){
+        .grid{grid-template-columns: repeat(4,1fr);}
+        .col-3{grid-column: span 4;}
+    }
+
+    .note{ font-size:0.86rem; color:var(--muted); margin-top:8px }
+</style>
+</head>
+<body>
+
+<header>
+    <h1>⚙️ Simulador — Movimiento Armónico Simple (MAS)</h1>
+    <p>Calcula posición, velocidad, aceleración, energías, periodo y frecuencia. Incluye animación del resorte.</p>
+</header>
+
+<main>
+    <!-- ¿Qué calcula -->
+    <div class="section">
+        <h2 class="subtitle">📘 ¿Qué calcula este simulador?</h2>
+        <div class="info-box">
+            Este simulador calcula **posición x(t)**, **velocidad v(t)**, **aceleración a(t)**, la **energía cinética** (E<sub>k</sub>), **energía potencial** del resorte (E<sub>p</sub>) y la **energía mecánica total**. También entrega la frecuencia angular (ω), periodo (T) y frecuencia (f).
+            <div class="note">Fórmulas principales: x(t)=A cos(ωt+φ) • v(t)=-Aω sin(ωt+φ) • a(t)=-Aω² cos(ωt+φ) • ω=√(k/m) • T=2π/ω</div>
+        </div>
+    </div>
+
+    <!-- grid: inputs + formulas -->
+    <div class="section grid" style="align-items:start;">
+        <div class="col-8">
+
+            <h2 class="subtitle">🔧 Entradas del experimento</h2>
+
+            <div class="grid">
+                <div class="col-3">
+                    <label for="m">Masa (m) — kg</label>
+                    <input id="m" type="number" step="any" placeholder="Ej: 0.5">
+                </div>
+
+                <div class="col-3">
+                    <label for="k">Constante (k) — N/m</label>
+                    <input id="k" type="number" step="any" placeholder="Ej: 200">
+                </div>
+
+                <div class="col-3">
+                    <label for="A">Amplitud (A) — m</label>
+                    <input id="A" type="number" step="any" placeholder="Ej: 0.2">
+                </div>
+
+                <div class="col-3">
+                    <label for="phi">Fase φ — rad</label>
+                    <input id="phi" type="number" step="any" placeholder="Ej: 0">
+                </div>
+
+                <div class="col-4">
+                    <label for="t">Tiempo t — s</label>
+                    <input id="t" type="number" step="any" value="0" placeholder="Ej: 0">
+                    <div class="note">El tiempo usado para evaluar x(t), v(t), a(t). En simulación, el tiempo avanzará dinámicamente.</div>
+                </div>
+
+                <div class="col-8">
+                    <label for="mode">Modo de movimiento</label>
+                    <select id="mode">
+                        <option value="general">General (φ editable)</option>
+                        <option value="equilibrium">Desde el equilibrio (φ = 0)</option>
+                        <option value="extreme">Desde el extremo (φ = π/2)</option>
+                    </select>
+                    <div class="note">Selecciona un modo para autocompletar φ o editártelo manualmente.</div>
+                </div>
+            </div>
+
+            <div class="controls-row" style="margin-top:14px">
+                <button id="calcBtn" class="btn">🚀 Calcular MAS</button>
+                <button id="simBtn" class="btn secondary">▶ Simular</button>
+                <button id="pauseBtn" class="btn ghost" style="display:none">|| Pausar</button>
+                <button id="resetBtn" class="btn ghost">♻ Limpiar</button>
+            </div>
+
+        </div>
+
+        <!-- cuadro de formulas -->
+        <div class="col-4">
+            <h2 class="subtitle">📐 Cuadro de fórmulas</h2>
+            <div class="formulas">
+                <h4>Fórmulas MAS</h4>
+                <div class="formula-line"><div class="formula-symbol">ω</div><div>ω = √(k / m)</div></div>
+                <div class="formula-line"><div class="formula-symbol">Periodo</div><div>T = 2π / ω = 2π √(m / k)</div></div>
+                <div class="formula-line"><div class="formula-symbol">Posición</div><div>x(t) = A cos(ω t + φ)</div></div>
+                <div class="formula-line"><div class="formula-symbol">Velocidad</div><div>v(t) = - A ω sin(ω t + φ)</div></div>
+                <div class="formula-line"><div class="formula-symbol">Aceleración</div><div>a(t) = - A ω² cos(ω t + φ)</div></div>
+                <div class="formula-line"><div class="formula-symbol">Energías</div><div>Eₖ = ½ m v² • Eₚ = ½ k x² • Eₜ = ½ k A²</div></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- simulación y resultados -->
+    <div class="section sim-wrap">
+        <div class="canvas-box col-6" style="min-width:360px;">
+            <h2 class="subtitle">🎞 Animación del resorte</h2>
+            <canvas id="springCanvas" width="720" height="220"></canvas>
+            <div class="note">La animación representa la masa unida a un resorte. Usa "Simular" para ver el movimiento.</div>
+        </div>
+
+        <div class="col-6" style="flex:1 1 420px; min-width:320px;">
+            <h2 class="subtitle">📋 Resultados</h2>
+            <div id="resultsBox" class="results" style="display:none;"></div>
+            <div id="obs" class="note" style="margin-top:8px;"></div>
+        </div>
+    </div>
+
+    <div style="height:8px"></div>
+
+    <div class="section">
+        <h2 class="subtitle">⚠️ Notas</h2>
+        <div class="small">Usa unidades SI (kg, N/m, m, s). La aproximación es válida en la región elástica lineal. Si k o m ≤ 0, los cálculos no son válidos.</div>
+    </div>
+
+</main>
+
+<!-- Script: cálculos + animación avanzada -->
+<script>
+(function(){
+    // Elementos
+    const mEl = document.getElementById('m');
+    const kEl = document.getElementById('k');
+    const AEl = document.getElementById('A');
+    const phiEl = document.getElementById('phi');
+    const tEl = document.getElementById('t');
+    const modeEl = document.getElementById('mode');
+
+    const calcBtn = document.getElementById('calcBtn');
+    const simBtn = document.getElementById('simBtn');
+    const pauseBtn = document.getElementById('pauseBtn');
+    const resetBtn = document.getElementById('resetBtn');
+
+    const resultsBox = document.getElementById('resultsBox');
+    const obs = document.getElementById('obs');
+
+    // canvas
+    const canvas = document.getElementById('springCanvas');
+    const ctx = canvas.getContext('2d');
+    let rafId = null;
+    let simRunning = false;
+    let simStartTime = 0;
+    let simTime = 0; // seconds
+    let lastTimestamp = 0;
+
+    // state for computed values
+    let state = {
+        m: null, k: null, A: null, phi: null, omega: null, T: null, f: null
+    };
+
+    // Utils
+    function fmt(v, digits=6){
+        if (!isFinite(v)) return '—';
+        if (Math.abs(v) >= 1e9) return (v/1e9).toFixed(4)+' G';
+        if (Math.abs(v) >= 1e6) return (v/1e6).toFixed(4)+' M';
+        if (Math.abs(v) >= 1e3) return (v/1e3).toFixed(4)+' k';
+        if (Math.abs(v) < 1e-4) return v.toExponential(4);
+        return Number(v.toFixed(digits)).toString();
+    }
+
+    // update phi based on mode
+    function updateMode(){
+        const mode = modeEl.value;
+        if (mode === 'equilibrium') {
+            phiEl.value = 0;
+            phiEl.disabled = true;
+        } else if (mode === 'extreme') {
+            phiEl.value = (Math.PI/2).toFixed(6);
+            phiEl.disabled = true;
+        } else {
+            phiEl.disabled = false;
+        }
+    }
+    modeEl.addEventListener('change', updateMode);
+    updateMode();
+
+    // Main calculate function
+    function calculateFromInputs(){
+        const m = parseFloat(mEl.value);
+        const k = parseFloat(kEl.value);
+        const A = parseFloat(AEl.value);
+        const phi = parseFloat(phiEl.value);
+        const t = parseFloat(tEl.value);
+
+        let errors = [];
+        if (isNaN(m) || m <= 0) errors.push('Masa m debe ser > 0 (kg).');
+        if (isNaN(k) || k <= 0) errors.push('Constante k debe ser > 0 (N/m).');
+        if (isNaN(A) || A < 0) errors.push('Amplitud A debe ser ≥ 0 (m).');
+        if (isNaN(phi)) errors.push('Fase φ debe ser un número (rad).');
+        if (isNaN(t)) errors.push('Tiempo t debe ser un número (s).');
+
+        if (errors.length){
+            resultsBox.style.display = 'block';
+            resultsBox.textContent = '❌ Error:\\n- ' + errors.join('\\n- ');
+            obs.textContent = '';
+            return null;
+        }
+
+        const omega = Math.sqrt(k / m);
+        const T = 2*Math.PI / omega;
+        const f = 1 / T;
+
+        const x = A * Math.cos(omega * t + phi);
+        const v = - A * omega * Math.sin(omega * t + phi);
+        const a = - A * omega * omega * Math.cos(omega * t + phi);
+
+        const Ek = 0.5 * m * v * v;
+        const Ep = 0.5 * k * x * x;
+        const Et = 0.5 * k * A * A;
+
+        // store state
+        state = { m, k, A, phi, omega, T, f };
+
+        // build output
+        let out = '';
+        out += '📌 Entradas:\\n';
+        out += `   m = ${fmt(m)} kg\\n`;
+        out += `   k = ${fmt(k)} N/m\\n`;
+        out += `   A = ${fmt(A)} m\\n`;
+        out += `   φ = ${fmt(phi)} rad\\n`;
+        out += `   t = ${fmt(t)} s\\n\\n`;
+
+        out += '🔬 Resultados:\\n';
+        out += `   ω = ${omega.toExponential(6)} rad/s (${fmt(omega)})\\n`;
+        out += `   Periodo T = ${T.toFixed(6)} s\\n`;
+        out += `   Frecuencia f = ${f.toExponential(6)} Hz\\n\\n`;
+
+        out += `   x(t) = ${x.toExponential(6)} m\\n`;
+        out += `   v(t) = ${v.toExponential(6)} m/s\\n`;
+        out += `   a(t) = ${a.toExponential(6)} m/s²\\n\\n`;
+
+        out += `   Energía cinética Eₖ = ${Ek.toExponential(6)} J\\n`;
+        out += `   Energía potencial Eₚ = ${Ep.toExponential(6)} J\\n`;
+        out += `   Energía total (máx) Eₜ = ${Et.toExponential(6)} J\\n`;
+
+        resultsBox.style.display = 'block';
+        resultsBox.textContent = out;
+
+        // Observaciones simples
+        let obsText = '';
+        if (Et > 1e6) obsText += '🔎 Observación: energía total grande (>1e6 J). Verifique unidades. ';
+        if (omega > 1e4) obsText += '🔎 Observación: frecuencia angular muy alta (>1e4 rad/s). ';
+        obs.textContent = obsText;
+
+        return {x, v, a};
+    }
+
+    // Hook up calculate button
+    calcBtn.addEventListener('click', ()=>{
+        calculateFromInputs();
+    });
+
+    // Reset
+    resetBtn.addEventListener('click', ()=>{
+        mEl.value = ''; kEl.value=''; AEl.value=''; phiEl.value='0'; tEl.value='0'; modeEl.value='general';
+        updateMode();
+        resultsBox.style.display = 'none'; resultsBox.textContent='';
+        obs.textContent = '';
+        stopSimulation();
+        drawStatic(); // clear animation
+    });
+
+    // ---------- ANIMACIÓN AVANZADA ----------
+    // parameters for drawing
+    const W = canvas.width;
+    const H = canvas.height;
+    const originX = 40; // left anchor
+    const massY = H/2;
+    const springLenBase = W - originX - 120; // length when x=0
+    const springTurns = 12;
+
+    function drawSpring(xPos){ // xPos in meters -> convert to pixels
+        // background
+        ctx.clearRect(0,0,W,H);
+
+        // draw anchor
+        ctx.fillStyle = '#cfe9ff';
+        ctx.fillRect(originX-8, massY-40, 12, 80);
+
+        // draw spring as polyline
+        const pxPerMeter = 200; // scale: 1 m = 200 px (adjustable)
+        const px = originX;
+        const massX = originX + springLenBase + xPos * pxPerMeter;
+
+        // draw spring path
+        const totalLen = massX - originX;
+        const segs = springTurns * 2;
+        ctx.strokeStyle = '#2563eb';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(originX, massY);
+        for (let i=1;i<=segs;i++){
+            const t = i / segs;
+            const xx = originX + t * totalLen;
+            // sin wave for spring
+            const yy = massY + Math.sin(t * Math.PI * springTurns) * 14 * (1 - Math.abs(t-0.5)*1.6);
+            ctx.lineTo(xx, yy);
+        }
+        ctx.lineTo(massX, massY);
+        ctx.stroke();
+
+        // draw fixed end cap
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(originX-18, massY-6, 10, 12);
+
+        // draw mass rectangle
+        ctx.fillStyle = '#1e40af';
+        ctx.strokeStyle = '#12336a';
+        ctx.lineWidth = 2;
+        const massW = 60;
+        const massH = 40;
+        ctx.fillRect(massX, massY - massH/2, massW, massH);
+        ctx.strokeRect(massX, massY - massH/2, massW, massH);
+
+        // draw position indicator
+        ctx.fillStyle = '#2563eb';
+        ctx.font = '12px Inter, Arial';
+        ctx.fillText('x (m) ≈ ' + (xPos).toFixed(4), originX+6, massY+60);
+    }
+
+    // draw static initial
+    function drawStatic(){
+        // if no state, draw neutral spring
+        const currentA = parseFloat(AEl.value) || 0;
+        drawSpring(0);
+    }
+    drawStatic();
+
+    // simulation loop: uses real time scaling to animate
+    function simulateLoop(timestamp){
+        if (!simRunning) return;
+        if (!lastTimestamp) lastTimestamp = timestamp;
+        const dtMs = timestamp - lastTimestamp;
+        lastTimestamp = timestamp;
+
+        // advance simTime based on real time * speed factor (1x)
+        simTime += dtMs / 1000;
+
+        // compute current x at simTime
+        const m = state.m; const k = state.k; const A = state.A; const phi = state.phi;
+        if (!m || !k || !A || !isFinite(state.omega)) {
+            stopSimulation();
+            return;
+        }
+        const omega = state.omega;
+        // option: scale time by factor so animation speed looks good (1 real second = 1 sim second)
+        const t = simTime;
+        const x = A * Math.cos(omega * t + phi);
+
+        // draw spring with x
+        drawSpring(x);
+
+        // update numeric displays live (optional)
+        const v = -A * omega * Math.sin(omega*t + phi);
+        const a = -A * omega * omega * Math.cos(omega*t + phi);
+        const Ek = 0.5 * m * v * v;
+        const Ep = 0.5 * k * x * x;
+        const Et = 0.5 * k * A * A;
+
+        // live results
+        let live = '';
+        live += `t = ${t.toFixed(4)} s\\n`;
+        live += `x(t) = ${x.toExponential(6)} m\\n`;
+        live += `v(t) = ${v.toExponential(6)} m/s\\n`;
+        live += `a(t) = ${a.toExponential(6)} m/s²\\n\\n`;
+        live += `Eₖ = ${Ek.toExponential(6)} J\\n`;
+        live += `Eₚ = ${Ep.toExponential(6)} J\\n`;
+        live += `Eₜ(max) = ${Et.toExponential(6)} J\\n`;
+
+        resultsBox.style.display = 'block';
+        resultsBox.textContent = live;
+
+        rafId = requestAnimationFrame(simulateLoop);
+    }
+
+    function startSimulation(){
+        // compute initial and fill state
+        const m = parseFloat(mEl.value);
+        const k = parseFloat(kEl.value);
+        const A = parseFloat(AEl.value);
+        const phi = parseFloat(phiEl.value);
+
+        if (isNaN(m) || isNaN(k) || isNaN(A) || isNaN(phi) || m <=0 || k <= 0 || A < 0){
+            resultsBox.style.display = 'block';
+            resultsBox.textContent = '❌ Error: revisa entradas (m>0, k>0, A≥0, φ numérico).';
+            return;
+        }
+        state.m = m; state.k = k; state.A = A; state.phi = phi;
+        state.omega = Math.sqrt(k/m);
+        state.T = 2*Math.PI / state.omega;
+        state.f = 1/state.T;
+
+        simRunning = true;
+        simStartTime = performance.now();
+        simTime = parseFloat(tEl.value) || 0; // start from t input
+        lastTimestamp = 0;
+
+        simBtn.style.display = 'none';
+        pauseBtn.style.display = 'inline-block';
+        pauseBtn.textContent = '|| Pausar';
+
+        rafId = requestAnimationFrame(simulateLoop);
+    }
+
+    function stopSimulation(){
+        simRunning = false;
+        if (rafId) cancelAnimationFrame(rafId);
+        rafId = null;
+        simBtn.style.display = 'inline-block';
+        pauseBtn.style.display = 'none';
+        lastTimestamp = 0;
+    }
+
+    pauseBtn.addEventListener('click', ()=>{
+        if (simRunning){
+            // pause
+            simRunning = false;
+            pauseBtn.textContent = '▶ Reanudar';
+            if (rafId) cancelAnimationFrame(rafId);
+            rafId = null;
+        } else {
+            // resume
+            simRunning = true;
+            pauseBtn.textContent = '|| Pausar';
+            lastTimestamp = 0;
+            rafId = requestAnimationFrame(simulateLoop);
+        }
+    });
+
+    simBtn.addEventListener('click', ()=>{
+        // if already running, ignore
+        if (!simRunning) {
+            // set phi based on mode if needed
+            if (modeEl.value === 'equilibrium') phiEl.value = 0;
+            else if (modeEl.value === 'extreme') phiEl.value = (Math.PI/2).toFixed(6);
+
+            startSimulation();
+        }
+    });
+
+    // ensure when mode changed, phi and input state update
+    modeEl.addEventListener('change', ()=> {
+        updateMode();
+    });
+
+    // draw neutral on load
+    drawStatic();
+
+    // On page unload stop RAF
+    window.addEventListener('beforeunload', ()=> { if (rafId) cancelAnimationFrame(rafId); });
+
+})();
+</script>
+
+</body>
+</html>

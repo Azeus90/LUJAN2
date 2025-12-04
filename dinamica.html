@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador Dinámica - 2da Ley de Newton</title>
+  
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --primary-color: #2563eb; /* Azul moderno */
+      --primary-hover: #1d4ed8;
+      --bg-color: #f3f4f6;
+      --card-bg: #ffffff;
+      --text-color: #1f2937;
+      --accent-gray: #f9fafb;
+    }
+
+    body {
+      font-family: 'Poppins', sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    header {
+      background: linear-gradient(135deg, var(--primary-color), #60a5fa);
+      color: white;
+      width: 100%;
+      padding: 1.5rem 1rem;
+      text-align: center;
+      font-size: 1.8rem;
+      font-weight: 600;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+      position: relative;
+    }
+
+    .container {
+      width: 90%;
+      max-width: 800px;
+      margin: 2rem auto;
+      background: var(--card-bg);
+      padding: 2.5rem;
+      border-radius: 20px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.05); /* Sombra suave y elegante */
+      animation: fadeIn 0.5s ease-in-out;
+    }
+
+    h2 {
+      color: var(--primary-color);
+      font-size: 1.4rem;
+      border-bottom: 2px solid #e5e7eb;
+      padding-bottom: 0.5rem;
+      margin-bottom: 1.5rem;
+      margin-top: 2rem;
+    }
+
+    h2:first-of-type {
+      margin-top: 0;
+    }
+
+    p {
+      line-height: 1.6;
+      color: #4b5563;
+    }
+
+    /* Cajas de información (Fórmulas, Tips) */
+    .info-card {
+      background: var(--accent-gray);
+      border-left: 5px solid var(--primary-color);
+      padding: 1.2rem;
+      border-radius: 8px;
+      margin: 1.5rem 0;
+    }
+
+    .formula {
+      font-family: 'Courier New', monospace;
+      font-weight: bold;
+      font-size: 1.1rem;
+      color: #374151;
+      display: block;
+      margin: 5px 0;
+    }
+
+    /* Inputs y Labels */
+    .input-group {
+      margin-bottom: 1.5rem;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 0.5rem;
+      font-weight: 500;
+      color: #374151;
+    }
+
+    input[type="number"] {
+      width: 100%;
+      padding: 12px 15px;
+      border: 2px solid #e5e7eb;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-family: 'Poppins', sans-serif;
+      transition: all 0.3s ease;
+      box-sizing: border-box; /* Para que el padding no rompa el ancho */
+    }
+
+    input[type="number"]:focus {
+      border-color: var(--primary-color);
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+
+    /* Botones */
+    .btn-container {
+      display: flex;
+      gap: 1rem;
+      margin-top: 2rem;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 12px 20px;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+      text-align: center;
+      min-width: 120px;
+    }
+
+    .btn-primary {
+      background-color: var(--primary-color);
+      color: white;
+      box-shadow: 0 4px 6px rgba(37, 99, 235, 0.3);
+    }
+
+    .btn-primary:hover {
+      background-color: var(--primary-hover);
+      transform: translateY(-2px);
+    }
+
+    .btn-secondary {
+      background-color: #9ca3af;
+      color: white;
+    }
+
+    .btn-secondary:hover {
+      background-color: #6b7280;
+    }
+
+    /* Resultado */
+    .result-box {
+      margin-top: 2rem;
+      padding: 1.5rem;
+      background: linear-gradient(to right, #eff6ff, #ffffff);
+      border: 1px solid #dbeafe;
+      border-radius: 12px;
+      text-align: center;
+      min-height: 60px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .result-text {
+      font-size: 1.2rem;
+      color: var(--primary-color);
+      font-weight: 600;
+    }
+
+    .error-text {
+      color: #dc2626;
+      font-weight: 500;
+    }
+
+    /* Listas */
+    ul {
+      list-style-type: none;
+      padding: 0;
+    }
+    
+    ul li {
+      margin-bottom: 0.8rem;
+      padding-left: 1.5rem;
+      position: relative;
+    }
+
+    ul li::before {
+      content: "•";
+      color: var(--primary-color);
+      font-weight: bold;
+      position: absolute;
+      left: 0;
+    }
+
+    /* Botón volver */
+    .back-link {
+      display: inline-block;
+      margin-top: 2rem;
+      color: var(--primary-color);
+      text-decoration: none;
+      font-weight: 600;
+      border: 1px solid var(--primary-color);
+      padding: 8px 16px;
+      border-radius: 30px;
+      transition: all 0.3s;
+    }
+
+    .back-link:hover {
+      background-color: var(--primary-color);
+      color: white;
+    }
+
+    /* Animación de entrada */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+  </style>
+</head>
+<body>
+
+<header>
+  Simulador Dinámica <br>
+  <span style="font-size: 1rem; font-weight: 300;">Segunda Ley de Newton</span>
+</header>
+
+<div class="container">
+  
+  <h2>💡 ¿Qué es la Segunda Ley?</h2>
+  <p>
+    La aceleración de un objeto es directamente proporcional a la fuerza neta que actúa sobre él e inversamente proporcional a su masa. Es la base de la mecánica clásica.
+  </p>
+
+  <div class="info-card">
+    <strong>Fórmulas Clave:</strong>
+    <span class="formula">F = m × a</span>
+    <span class="formula">m = F / a</span>
+    <span class="formula">a = F / m</span>
+  </div>
+
+  <h2>🧮 Calculadora</h2>
+  <p style="font-size: 0.9rem; color: #666; margin-bottom: 1.5rem;">Ingresa dos valores conocidos para calcular el tercero automáticamente.</p>
+
+  <div class="input-group">
+    <label for="F">Fuerza (N)</label>
+    <input type="number" id="F" placeholder="Ej: 50">
+  </div>
+
+  <div class="input-group">
+    <label for="m">Masa (kg)</label>
+    <input type="number" id="m" placeholder="Ej: 10">
+  </div>
+
+  <div class="input-group">
+    <label for="a">Aceleración (m/s²)</label>
+    <input type="number" id="a" placeholder="Ej: 5">
+  </div>
+
+  <div class="btn-container">
+    <button class="btn btn-primary" onclick="calcular()">Calcular</button>
+    <button class="btn btn-secondary" onclick="limpiar()">Limpiar Todo</button>
+  </div>
+
+  <div id="resultado" class="result-box">
+    <span style="color: #9ca3af;">Los resultados aparecerán aquí...</span>
+  </div>
+
+  <div style="display: grid; grid-template-columns: 1fr; gap: 20px; margin-top: 2rem;">
+    <div>
+      <h2>📊 Ejemplos</h2>
+      <ul>
+        <li>Auto de 1000 kg a 2 m/s² ➔ <strong>F = 2000 N</strong></li>
+        <li>Objeto de 20 kg con 100 N ➔ <strong>a = 5 m/s²</strong></li>
+        <li>Fuerza de 50 N acelera 10 m/s² ➔ <strong>m = 5 kg</strong></li>
+      </ul>
+    </div>
+    
+    <div>
+      <h2>🧠 Curiosidades</h2>
+      <ul>
+        <li>Si la fuerza es cero, no hay aceleración (equilibrio).</li>
+        <li>La masa es la resistencia al cambio de movimiento (inercia).</li>
+        <li>Newton publicó esto en 1687 en sus "Principia".</li>
+      </ul>
+    </div>
+  </div>
+
+  <div style="text-align: center;">
+    <a class="back-link" href="../fisica.html">⬅ Volver a Física II</a>
+  </div>
+</div>
+
+<script>
+function calcular() {
+  const F_input = document.getElementById("F").value;
+  const m_input = document.getElementById("m").value;
+  const a_input = document.getElementById("a").value;
+
+  let F = parseFloat(F_input);
+  let m = parseFloat(m_input);
+  let a = parseFloat(a_input);
+
+  const resDiv = document.getElementById("resultado");
+  let html = "";
+
+  // Lógica de cálculo
+  // Caso 1: Calcular Fuerza
+  if (F_input === "" && !isNaN(m) && !isNaN(a)) {
+    F = m * a;
+    html = `<span class="result-text">Fuerza Resultante: ${F.toFixed(2)} N</span>`;
+  }
+  // Caso 2: Calcular Masa
+  else if (m_input === "" && !isNaN(F) && !isNaN(a)) {
+    if (a === 0) {
+      html = `<span class="error-text">⚠ La aceleración no puede ser 0 para hallar la masa.</span>`;
+    } else {
+      m = F / a;
+      html = `<span class="result-text">Masa del objeto: ${m.toFixed(2)} kg</span>`;
+    }
+  }
+  // Caso 3: Calcular Aceleración
+  else if (a_input === "" && !isNaN(F) && !isNaN(m)) {
+    if (m === 0) {
+      html = `<span class="error-text">⚠ La masa no puede ser 0.</span>`;
+    } else {
+      a = F / m;
+      html = `<span class="result-text">Aceleración: ${a.toFixed(2)} m/s²</span>`;
+    }
+  }
+  // Error: No hay suficientes datos o están todos llenos
+  else {
+    html = `<span class="error-text">⚠ Por favor, ingresa exactamente 2 valores y deja el que quieres calcular vacío.</span>`;
+  }
+
+  resDiv.innerHTML = html;
+}
+
+function limpiar() {
+  document.getElementById("F").value = "";
+  document.getElementById("m").value = "";
+  document.getElementById("a").value = "";
+  document.getElementById("resultado").innerHTML = '<span style="color: #9ca3af;">Los resultados aparecerán aquí...</span>';
+}
+</script>
+
+</body>
+</html>

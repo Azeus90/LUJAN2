@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculadora Energía Mecánica</title>
+  
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;700&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      /* Paleta "Sunset Tech" */
+      --bg-gradient: linear-gradient(135deg, #2e003e, #890023);
+      --card-bg: rgba(255, 255, 255, 0.95);
+      --accent-purple: #6a1b9a;
+      --accent-orange: #f57c00;
+      --accent-pink: #d81b60;
+      --text-dark: #212121;
+    }
+
+    body {
+      font-family: 'Outfit', sans-serif;
+      background: var(--bg-gradient);
+      color: var(--text-dark);
+      margin: 0;
+      padding: 20px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    header {
+      color: white;
+      text-align: center;
+      margin-bottom: 2rem;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      position: relative;
+      width: 100%;
+      max-width: 1100px;
+    }
+
+    /* Botón de Inicio en la cabecera (opcional, pequeño) */
+    .top-home-link {
+      position: absolute;
+      left: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      color: rgba(255,255,255,0.7);
+      text-decoration: none;
+      font-size: 1.5rem;
+      transition: 0.3s;
+    }
+    .top-home-link:hover { color: white; transform: translateY(-50%) scale(1.1); }
+
+    .container {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 25px;
+      max-width: 1100px;
+      width: 100%;
+    }
+
+    /* Estilo de Tarjetas */
+    .card {
+      background: var(--card-bg);
+      border-radius: 16px;
+      padding: 2rem;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+      transition: transform 0.3s;
+    }
+    .card:hover { transform: translateY(-3px); }
+
+    h2 {
+      margin-top: 0;
+      font-size: 1.5rem;
+      color: var(--accent-purple);
+      border-bottom: 3px solid var(--accent-orange);
+      padding-bottom: 10px;
+      display: inline-block;
+    }
+
+    /* Inputs */
+    .input-group { margin-bottom: 1.5rem; }
+    label { display: block; font-weight: 700; margin-bottom: 0.5rem; color: #444; }
+    input {
+      width: 100%;
+      padding: 14px;
+      border: 2px solid #ddd;
+      border-radius: 10px;
+      font-size: 1.1rem;
+      font-family: inherit;
+      box-sizing: border-box;
+      transition: 0.3s;
+    }
+    input:focus { border-color: var(--accent-pink); outline: none; }
+
+    /* Botones */
+    .btn-container { display: flex; gap: 15px; margin-top: 2rem; }
+    button {
+      flex: 1;
+      padding: 15px;
+      border: none;
+      border-radius: 50px;
+      font-weight: 700;
+      font-size: 1rem;
+      cursor: pointer;
+      color: white;
+      transition: 0.2s;
+    }
+    .btn-calc { 
+      background: linear-gradient(to right, var(--accent-pink), var(--accent-orange)); 
+      box-shadow: 0 4px 15px rgba(216, 27, 96, 0.4);
+    }
+    .btn-calc:hover { transform: scale(1.02); }
+    .btn-clear { background: #546e7a; }
+
+    /* SECCIÓN DE RESULTADOS */
+    .result-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+      margin-top: 20px;
+    }
+
+    .res-box {
+      padding: 15px;
+      border-radius: 12px;
+      color: white;
+      text-align: center;
+    }
+    .kinetic { background: linear-gradient(135deg, #ff9966, #ff5e62); } /* Naranja */
+    .potential { background: linear-gradient(135deg, #4facfe, #00f2fe); } /* Azul Cielo */
+    
+    .total-energy {
+      grid-column: 1 / -1;
+      background: linear-gradient(135deg, #667eea, #764ba2); /* Morado */
+      padding: 20px;
+      font-size: 1.3rem;
+      margin-top: 10px;
+    }
+
+    .value-display { font-size: 2rem; font-weight: bold; margin: 5px 0; }
+    .unit { font-size: 1rem; opacity: 0.8; }
+
+    /* BARRAS DE PROGRESO */
+    .bar-container {
+      margin-top: 25px;
+      background: #eee;
+      border-radius: 20px;
+      height: 30px;
+      width: 100%;
+      overflow: hidden;
+      display: flex;
+    }
+    .bar-k { height: 100%; background: #ff5e62; width: 0%; transition: width 1s; }
+    .bar-p { height: 100%; background: #00f2fe; width: 0%; transition: width 1s; }
+
+    /* INSIGHTS Y GUIA */
+    .insights-box {
+      background: #fff3e0;
+      border-left: 5px solid var(--accent-orange);
+      padding: 15px;
+      margin-top: 20px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      display: none;
+    }
+
+    /* Fórmulas */
+    .formula-list {
+      list-style: none;
+      padding: 0;
+    }
+    .formula-list li {
+      background: #f3e5f5;
+      margin-bottom: 10px;
+      padding: 10px;
+      border-radius: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 500;
+    }
+    .math { font-family: 'Courier New', monospace; font-weight: bold; color: var(--accent-purple); }
+
+    /* BOTÓN DE INICIO GRANDE (ABAJO) */
+    .home-btn-container {
+      margin-top: 40px;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    .btn-home {
+      display: inline-block;
+      text-decoration: none;
+      color: white;
+      background: rgba(255, 255, 255, 0.1);
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      padding: 12px 30px;
+      border-radius: 50px;
+      font-weight: 600;
+      transition: all 0.3s;
+      backdrop-filter: blur(5px);
+    }
+
+    .btn-home:hover {
+      background: white;
+      color: var(--accent-purple);
+      box-shadow: 0 0 15px rgba(255, 255, 255, 0.5);
+      transform: translateY(-2px);
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .container { grid-template-columns: 1fr; }
+      .top-home-link { display: none; } /* Ocultar el pequeño en movil */
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <a href="index.html" class="top-home-link" title="Ir a Inicio">🏠</a>
+  
+  <h1>⚡ Calculadora de Energía Mecánica</h1>
+  <p style="opacity: 0.8; font-weight: 300;">Cinética + Potencial = Total</p>
+</header>
+
+<div class="container">
+
+  <div class="card">
+    <h2>1. Variables del Sistema</h2>
+    <p style="color: #666; font-size: 0.9rem;">Ingresa los datos del objeto para calcular su energía total.</p>
+    
+    <div class="input-group">
+      <label>📦 Masa del objeto (kg)</label>
+      <input type="number" id="mass" placeholder="Ej: 50">
+    </div>
+
+    <div class="input-group">
+      <label>🚀 Velocidad (m/s)</label>
+      <input type="number" id="velocity" placeholder="Ej: 10">
+    </div>
+
+    <div class="input-group">
+      <label>🏔️ Altura (metros)</label>
+      <input type="number" id="height" placeholder="Ej: 20">
+    </div>
+
+    <div style="font-size: 0.8rem; color: #888; text-align: right;">*Gravedad usada: 9.81 m/s²</div>
+
+    <div class="btn-container">
+      <button class="btn-calc" onclick="calcularEnergia()">🔥 ANALIZAR ENERGÍA</button>
+      <button class="btn-clear" onclick="limpiar()">Limpiar</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>2. Desglose Energético</h2>
+    
+    <div class="result-grid">
+      <div class="res-box kinetic">
+        <div>Cinética (Ec)</div>
+        <div class="value-display" id="val-ec">0</div>
+        <div class="unit">Joules</div>
+      </div>
+      <div class="res-box potential">
+        <div>Potencial (Ep)</div>
+        <div class="value-display" id="val-ep">0</div>
+        <div class="unit">Joules</div>
+      </div>
+      <div class="res-box total-energy">
+        <div>Energía Mecánica Total (Em)</div>
+        <div class="value-display" id="val-em">0</div>
+        <div class="unit">Joules</div>
+      </div>
+    </div>
+
+    <div style="margin-top: 20px; font-weight: bold; font-size: 0.9rem;">Distribución de Energía:</div>
+    <div class="bar-container">
+      <div class="bar-k" id="bar-k"></div>
+      <div class="bar-p" id="bar-p"></div>
+    </div>
+    <div style="display: flex; justify-content: space-between; font-size: 0.8rem; margin-top: 5px;">
+      <span style="color: #ff5e62;">■ Movimiento (Ec)</span>
+      <span style="color: #00f2fe;">■ Altura (Ep)</span>
+    </div>
+
+    <div id="insights" class="insights-box">
+      <strong>💡 Análisis del Resultado:</strong>
+      <p id="insight-text">Esperando datos...</p>
+    </div>
+  </div>
+
+  <div class="card" style="grid-column: 1 / -1;">
+    <h2>📚 Guía de Fórmulas y Conceptos</h2>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px;">
+      
+      <div>
+        <ul class="formula-list">
+          <li>Energía Cinética <span class="math">Ec = ½ · m · v²</span></li>
+          <li>Energía Potencial <span class="math">Ep = m · g · h</span></li>
+          <li>Energía Mecánica <span class="math">Em = Ec + Ep</span></li>
+        </ul>
+      </div>
+
+      <div style="background: #f9f9f9; padding: 15px; border-radius: 10px; font-size: 0.9rem; color: #555;">
+        <p><strong>¿Qué significan estos resultados?</strong></p>
+        <p>• Si la <strong>Ec</strong> es mayor, el objeto es peligroso por su velocidad (ej: una bala).</p>
+        <p>• Si la <strong>Ep</strong> es mayor, el objeto es peligroso por su altura (ej: un piano colgando).</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="home-btn-container">
+  <a href="index.html" class="btn-home">🏠 Ir a Inicio</a>
+</div>
+
+<script>
+function calcularEnergia() {
+  const m = parseFloat(document.getElementById('mass').value);
+  const v = parseFloat(document.getElementById('velocity').value);
+  const h = parseFloat(document.getElementById('height').value);
+  const g = 9.81; 
+
+  if (isNaN(m) || isNaN(v) || isNaN(h)) {
+    alert("Por favor ingresa los 3 valores. Si alguno es cero, pon 0.");
+    return;
+  }
+
+  const Ec = 0.5 * m * v * v;
+  const Ep = m * g * h;
+  const Em = Ec + Ep;
+
+  document.getElementById('val-ec').innerText = Ec.toFixed(1);
+  document.getElementById('val-ep').innerText = Ep.toFixed(1);
+  document.getElementById('val-em').innerText = Em.toFixed(1);
+
+  let percentK = 0;
+  let percentP = 0;
+
+  if (Em > 0) {
+    percentK = (Ec / Em) * 100;
+    percentP = (Ep / Em) * 100;
+  }
+
+  document.getElementById('bar-k').style.width = percentK + "%";
+  document.getElementById('bar-p').style.width = percentP + "%";
+
+  const insightsBox = document.getElementById('insights');
+  const insightText = document.getElementById('insight-text');
+  insightsBox.style.display = "block";
+
+  let analysis = "";
+  
+  if (Ec > Ep * 2) {
+    analysis += "🚀 <strong>Dominio Cinético:</strong> La mayor parte de la energía proviene de la velocidad.<br><br>";
+  } else if (Ep > Ec * 2) {
+    analysis += "🏔️ <strong>Dominio Potencial:</strong> La energía está almacenada principalmente por la altura.<br><br>";
+  } else {
+    analysis += "⚖️ <strong>Equilibrio:</strong> Mezcla balanceada de velocidad y altura.<br><br>";
+  }
+
+  const kCal = Em / 4184;
+  if (kCal < 1) {
+    analysis += `🍔 <strong>Dato Curioso:</strong> Energía baja. Equivale a menos de 1 caloría de comida.`;
+  } else {
+    analysis += `🍔 <strong>Dato Curioso:</strong> Equivale a quemar <strong>${kCal.toFixed(2)} Kcal</strong>.`;
+  }
+
+  const secondsLight = Em / 10;
+  analysis += `<br>💡 Encendería un LED de 10W por <strong>${secondsLight.toFixed(1)} segundos</strong>.`;
+
+  insightText.innerHTML = analysis;
+}
+
+function limpiar() {
+  document.getElementById('mass').value = "";
+  document.getElementById('velocity').value = "";
+  document.getElementById('height').value = "";
+  document.getElementById('val-ec').innerText = "0";
+  document.getElementById('val-ep').innerText = "0";
+  document.getElementById('val-em').innerText = "0";
+  document.getElementById('bar-k').style.width = "0%";
+  document.getElementById('bar-p').style.width = "0%";
+  document.getElementById('insights').style.display = "none";
+}
+</script>
+
+</body>
+</html>

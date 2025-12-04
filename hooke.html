@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lab Física: Ley de Hooke</title>
+  
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --primary: #10b981; /* Verde Esmeralda */
+      --secondary: #047857; /* Verde Oscuro */
+      --accent: #a7f3d0; /* Verde Claro */
+      --text: #1f2937;
+      --glass: rgba(255, 255, 255, 0.9);
+    }
+
+    body {
+      font-family: 'Montserrat', sans-serif;
+      /* Fondo animado verde estilo "aurora" */
+      background: linear-gradient(120deg, #d1fae5, #059669, #34d399);
+      background-size: 300% 300%;
+      animation: aurora 15s ease infinite;
+      margin: 0;
+      padding: 20px;
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    @keyframes aurora {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2rem;
+      color: #064e3b;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    /* GRID PRINCIPAL */
+    .dashboard {
+      display: grid;
+      grid-template-columns: 1fr 1.5fr; /* Panel derecho más ancho para ver mejor el resorte */
+      gap: 20px;
+      width: 100%;
+      max-width: 1100px;
+    }
+
+    /* TARJETAS ESTILO CRISTAL */
+    .card {
+      background: var(--glass);
+      backdrop-filter: blur(10px);
+      border-radius: 20px;
+      padding: 25px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.5);
+    }
+
+    h3 {
+      color: var(--secondary);
+      border-bottom: 3px solid var(--primary);
+      padding-bottom: 10px;
+      margin-top: 0;
+    }
+
+    /* INPUTS */
+    .control-group { margin-bottom: 15px; }
+    
+    label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 5px;
+      font-size: 0.9rem;
+    }
+
+    input {
+      width: 100%;
+      padding: 12px;
+      border: 2px solid #ccc;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-family: inherit;
+      transition: 0.3s;
+      box-sizing: border-box; 
+    }
+
+    input:focus {
+      border-color: var(--primary);
+      outline: none;
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.3);
+    }
+
+    /* BOTONES */
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    button {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      border-radius: 50px;
+      font-weight: bold;
+      cursor: pointer;
+      font-size: 1rem;
+      transition: transform 0.2s;
+    }
+
+    .btn-calc { background: var(--secondary); color: white; }
+    .btn-calc:hover { background: var(--primary); transform: scale(1.05); }
+    
+    .btn-replay { background: #f59e0b; color: white; display: none; } /* Naranja para replay */
+    .btn-clear { background: #9ca3af; color: white; }
+
+    /* SIMULADOR VISUAL (Resorte) */
+    .simulation-box {
+      height: 400px;
+      background: #ecfdf5;
+      border-radius: 15px;
+      position: relative;
+      border-top: 10px solid #374151; /* El "techo" */
+      overflow: hidden; /* Para que no se salga */
+      display: flex;
+      justify-content: center;
+    }
+
+    /* El Resorte (CSS Puro + Gradientes) */
+    .spring {
+      width: 40px;
+      height: 100px; /* Altura Inicial (Reposo) */
+      background: repeating-linear-gradient(
+        45deg,
+        transparent,
+        transparent 10px,
+        #4b5563 10px, /* Color del alambre gris oscuro */
+        #4b5563 14px
+      );
+      border-left: 3px solid #6b7280;
+      border-right: 3px solid #6b7280;
+      box-shadow: inset 0 0 10px rgba(0,0,0,0.1);
+      /* La magia de la animación ocurre aquí vía JS */
+      transform-origin: top center;
+    }
+
+    .mass-block {
+      width: 60px;
+      height: 60px;
+      background: radial-gradient(circle at 30% 30%, var(--primary), var(--secondary));
+      border-radius: 10px;
+      position: absolute; 
+      /* Se posicionará con JS debajo del resorte */
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-weight: bold;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+      z-index: 2;
+    }
+
+    /* SECCIÓN DE FÓRMULAS */
+    .formula-section {
+      grid-column: 1 / -1; /* Ocupa todo el ancho abajo */
+      margin-top: 20px;
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .formula-card {
+      background: white;
+      flex: 1;
+      padding: 15px;
+      border-radius: 15px;
+      border-left: 5px solid var(--secondary);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    
+    .math {
+      font-family: 'Courier New', monospace;
+      font-weight: bold;
+      font-size: 1.2rem;
+      color: var(--secondary);
+      display: block;
+      margin: 10px 0;
+    }
+
+    .small-text { font-size: 0.85rem; color: #666; }
+
+    /* Resultados */
+    .result-text {
+      font-size: 1.2rem;
+      margin-top: 1rem;
+      padding: 10px;
+      background: #fff;
+      border-radius: 10px;
+      border-left: 5px solid var(--primary);
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .dashboard { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🔬 Laboratorio: Ley de Hooke</h1>
+</header>
+
+<div class="dashboard">
+
+  <div class="card">
+    <h3>⚙️ Datos del Problema</h3>
+    <p class="small-text">Ingresa 2 valores, deja 1 vacío.</p>
+
+    <div class="control-group">
+      <label>Fuerza Aplicada (N)</label>
+      <input type="number" id="F" placeholder="Ej: 50">
+    </div>
+
+    <div class="control-group">
+      <label>Constante Elástica k (N/m)</label>
+      <input type="number" id="k" placeholder="Ej: 200 (Rigidez)">
+    </div>
+
+    <div class="control-group">
+      <label>Deformación x (metros)</label>
+      <input type="number" id="x" placeholder="Ej: 0.3">
+    </div>
+
+    <div id="resultOutput" class="result-text" style="display:none;"></div>
+
+    <div class="btn-row">
+      <button class="btn-calc" onclick="calcular()">🚀 Calcular</button>
+      <button class="btn-replay" id="btnReplay" onclick="animarResorte()">🔄 Repetir</button>
+      <button class="btn-clear" onclick="limpiar()">Limpiar</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>👁️ Visualización Dinámica</h3>
+    <div class="simulation-box" id="simContainer">
+      <div id="spring" class="spring"></div>
+      <div id="mass" class="mass-block">Masa</div>
+      
+      <div style="position: absolute; left: 10px; top: 0; height: 100%; border-right: 1px dashed #999; padding-right:5px; font-size:0.8rem; color:#666;">
+        <br>Posición<br>Inicial
+      </div>
+    </div>
+  </div>
+
+  <div class="formula-section">
+    
+    <div class="formula-card">
+      <strong>Ley de Hooke (Fuerza)</strong>
+      <span class="math">F = k · x</span>
+      <p class="small-text">
+        F: Fuerza restauradora (N)<br>
+        k: Constante del resorte (N/m)<br>
+        x: Alargamiento o compresión (m)
+      </p>
+    </div>
+
+    <div class="formula-card">
+      <strong>Energía Potencial Elástica</strong>
+      <span class="math">Ee = ½ · k · x²</span>
+      <p class="small-text">
+        Es la energía almacenada en el resorte cuando se deforma. Se mide en Joules (J).
+      </p>
+    </div>
+
+    <div class="formula-card">
+      <strong>Despejes Útiles</strong>
+      <span class="math">k = F / x</span>
+      <span class="math">x = F / k</span>
+      <p class="small-text">Utiliza estas variantes para encontrar la incógnita que te falte.</p>
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+  // Variables globales
+  let currentX = 0; // Deformación en metros
+  let hasCalculated = false;
+
+  // Referencias DOM
+  const springEl = document.getElementById('spring');
+  const massEl = document.getElementById('mass');
+  const simBox = document.getElementById('simContainer');
+
+  // Inicializar posición de la masa pegada al resorte
+  function updateMassPosition() {
+    // La masa siempre está justo donde termina el resorte
+    const springHeight = springEl.getBoundingClientRect().height;
+    // Ajuste visual simple
+    massEl.style.top = (springHeight) + "px"; 
+  }
+  
+  // Llamamos una vez al inicio
+  updateMassPosition();
+
+  function calcular() {
+    const F_in = document.getElementById('F').value;
+    const k_in = document.getElementById('k').value;
+    const x_in = document.getElementById('x').value;
+
+    let F = parseFloat(F_in);
+    let k = parseFloat(k_in);
+    let x = parseFloat(x_in);
+    let msg = "";
+
+    // Lógica de cálculo
+    if (F_in === "" && !isNaN(k) && !isNaN(x)) {
+      F = k * x;
+      msg = `Fuerza necesaria: <strong>${F.toFixed(2)} N</strong>`;
+    } else if (k_in === "" && !isNaN(F) && !isNaN(x)) {
+      if(x===0) {alert("x no puede ser 0"); return;}
+      k = F / x;
+      msg = `Constante del resorte: <strong>${k.toFixed(2)} N/m</strong>`;
+    } else if (x_in === "" && !isNaN(F) && !isNaN(k)) {
+      if(k===0) {alert("k no puede ser 0"); return;}
+      x = F / k;
+      msg = `Deformación calculada: <strong>${x.toFixed(4)} m</strong>`;
+    } else {
+      alert("Por favor, ingresa exactamente 2 valores.");
+      return;
+    }
+
+    // Mostrar resultado
+    const out = document.getElementById('resultOutput');
+    out.style.display = 'block';
+    out.innerHTML = msg;
+
+    // Actualizar estado global
+    currentX = x;
+    hasCalculated = true;
+    document.getElementById('btnReplay').style.display = 'inline-block';
+
+    // Disparar animación
+    animarResorte();
+  }
+
+  function animarResorte() {
+    if(!hasCalculated) return;
+
+    // 1. Convertir la deformación (metros) a Píxeles para la pantalla
+    // Factor de escala: 1 metro = 250 píxeles (para que se note bien)
+    let stretchPixels = currentX * 250;
+    
+    // Límites para que no se salga de la caja
+    if(stretchPixels > 250) stretchPixels = 250; 
+    if(stretchPixels < 10) stretchPixels = 20; // Mínimo movimiento visible
+
+    const baseHeight = 100; // Altura inicial del resorte en px
+    const targetHeight = baseHeight + stretchPixels;
+
+    // 2. USAR WEB ANIMATIONS API (Más fluido que CSS transition)
+    // Definimos los pasos de la animación (Keyframes) para simular rebote
+    const keyframes = [
+      { height: `${baseHeight}px` },                  // Inicio
+      { height: `${targetHeight + 30}px` },           // Baja más de la cuenta (inercia)
+      { height: `${targetHeight - 15}px` },           // Rebota hacia arriba
+      { height: `${targetHeight + 5}px` },            // Pequeño ajuste abajo
+      { height: `${targetHeight}px` }                 // Posición final estable
+    ];
+
+    const options = {
+      duration: 1200, // 1.2 segundos
+      easing: 'ease-out',
+      fill: 'forwards' // Se queda en la posición final
+    };
+
+    // Animar resorte
+    const animation = springEl.animate(keyframes, options);
+
+    // Animar la masa para que siga al resorte (usando 'top')
+    // Necesitamos sincronizar los keyframes de la masa con la altura del resorte
+    const massKeyframes = keyframes.map(frame => {
+      // Extraer el numero de px del string "100px"
+      const h = parseFloat(frame.height); 
+      return { top: `${h}px` };
+    });
+
+    massEl.animate(massKeyframes, options);
+  }
+
+  function limpiar() {
+    document.getElementById('F').value = "";
+    document.getElementById('k').value = "";
+    document.getElementById('x').value = "";
+    document.getElementById('resultOutput').style.display = "none";
+    document.getElementById('btnReplay').style.display = "none";
+    
+    // Resetear animación a posición inicial
+    springEl.animate([{ height: '100px' }], { duration: 500, fill: 'forwards' });
+    massEl.animate([{ top: '100px' }], { duration: 500, fill: 'forwards' });
+    
+    hasCalculated = false;
+    currentX = 0;
+  }
+</script>
+
+</body>
+</html>
